@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compositore Storie — Setup Social Achievers</title>
+<style>
+  :root{
+    --inchiostro:#1E4F7A; --tenue:#6FAED9; --superficie:#DDEDF8; --fondo:#F7FBFF;
+    --testo:#16212b; --grigio:#5b6b7a; --bordo:#cfe0ee;
+    --ok:#1a7f4b; --ko:#b3261e; --attesa:#8a6d1f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--testo);
+       font:16px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .foglio{max-width:1060px;margin:0 auto;padding:32px 22px 80px}
+  h1{font-size:26px;margin:0 0 4px;color:var(--inchiostro)}
+  .occhiello{color:var(--grigio);margin:0 0 28px;font-size:15px}
+  section{background:#fff;border:1px solid var(--bordo);border-radius:12px;
+          padding:20px 22px;margin-bottom:16px}
+  section.spento{opacity:.45;pointer-events:none}
+  h2{font-size:16px;margin:0 0 12px;color:var(--inchiostro);
+     display:flex;align-items:center;gap:10px}
+  h2 .n{display:inline-flex;width:24px;height:24px;flex:0 0 24px;border-radius:50%;
+        background:var(--superficie);color:var(--inchiostro);
+        align-items:center;justify-content:center;font-size:13px;font-weight:700}
+  button{font:inherit;font-weight:600;background:var(--inchiostro);color:#fff;border:0;
+         border-radius:8px;padding:10px 18px;cursor:pointer}
+  button:disabled{background:#a9bccb;cursor:default}
+  button.secondario{background:#fff;color:var(--inchiostro);border:1px solid var(--inchiostro)}
+  .drop{border:2px dashed var(--tenue);border-radius:10px;padding:26px;text-align:center;
+        color:var(--grigio);background:var(--fondo);cursor:pointer}
+  .drop.sopra{background:var(--superficie);border-color:var(--inchiostro);color:var(--inchiostro)}
+  pre.console{background:#0f1c26;color:#cfe6f5;border-radius:8px;padding:12px 14px;
+              font:13px/1.5 ui-monospace,Consolas,"Courier New",monospace;
+              white-space:pre-wrap;word-break:break-word;margin:12px 0 0;max-height:280px;overflow:auto}
+  .barra{height:8px;background:var(--superficie);border-radius:6px;overflow:hidden;margin:14px 0 8px}
+  .barra i{display:block;height:100%;width:0;background:var(--inchiostro);transition:width .18s}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bordo);white-space:nowrap}
+  th{color:var(--grigio);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--grigio)}
+  .esito{font-weight:700}
+  .esito.ok{color:var(--ok)} .esito.ko{color:var(--ko)} .esito.na{color:var(--attesa)}
+  .verdetto{border-radius:10px;padding:16px 18px;margin-top:16px;font-size:15px;border:1px solid}
+  .verdetto.ok{background:#eaf7f0;border-color:#9ed3b7;color:#0f5c35}
+  .verdetto.ko{background:#fdeceb;border-color:#eeb4b0;color:#8c1d16}
+  .verdetto.avviso{background:#fdf6e3;border-color:#e3cd8f;color:#6b5310}
+  .verdetto b{display:block;font-size:17px;margin-bottom:4px}
+  .griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:12px;margin-top:14px}
+  .cella{text-align:center;font-size:11px;color:var(--grigio)}
+  .cella img{width:100%;border-radius:6px;border:1px solid var(--bordo);display:block;background:#fff}
+  .cella a{display:block;color:var(--inchiostro);text-decoration:none;margin-top:4px;font-weight:600}
+  .nota{font-size:13px;color:var(--grigio);margin:10px 0 0}
+  .riga-bottoni{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .asset{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--bordo)}
+  .asset:last-child{border-bottom:0}
+  .asset .mini{width:74px;height:74px;flex:0 0 74px;border-radius:8px;border:1px solid var(--bordo);
+               object-fit:cover;background:
+               linear-gradient(45deg,#eef4f9 25%,transparent 25%,transparent 75%,#eef4f9 75%),
+               linear-gradient(45deg,#eef4f9 25%,transparent 25%,transparent 75%,#eef4f9 75%);
+               background-size:14px 14px;background-position:0 0,7px 7px}
+  .asset .testo{flex:1 1 220px;min-width:0}
+  .asset .titolo{font-weight:700;color:var(--inchiostro)}
+  .asset .come{font-size:13px;color:var(--grigio);margin-top:2px}
+  .asset .stato{font-size:12px;font-weight:700;margin-top:4px}
+  .asset .stato.da{color:var(--attesa)} .asset .stato.fatto{color:var(--ok)}
+  .asset .stato.male{color:var(--ko)}
+  .asset .azione{flex:0 0 auto;align-self:center}
+  .asset.sopra{background:var(--superficie);border-radius:8px}
+</style>
+</head>
+<body>
+<div class="foglio">
+
+  <h1>Compositore Storie — prototipo</h1>
+  <p class="occhiello">
+    Lo stesso motore che gira in locale, dentro il browser. Nessun file lascia questo computer:
+    il pacchetto non viene caricato da nessuna parte, viene aperto qui.
+  </p>
+
+  <section id="s1">
+    <h2><span class="n">1</span> Avvio del motore</h2>
+    <p class="nota">La prima volta scarica una decina di megabyte e impiega una ventina di secondi. Poi resta in cache.</p>
+    <div class="riga-bottoni"><button id="btnAvvia">Avvia il motore</button></div>
+    <pre class="console" id="log1">in attesa</pre>
+  </section>
+
+  <section id="s2" class="spento">
+    <h2><span class="n">2</span> Pacchetto</h2>
+    <div class="drop" id="drop">
+      Trascina qui il pacchetto <b>.zip</b> — oppure fai clic per sceglierlo
+      <input type="file" id="file" accept=".zip" hidden>
+    </div>
+    <pre class="console" id="log2">in attesa</pre>
+  </section>
+
+  <section id="s2b" class="spento">
+    <h2><span class="n">2b</span> Le tue immagini</h2>
+    <p class="nota">
+      Questi file sono <b>tuoi</b>: il tuo logo, le tue foto, i tuoi screenshot. Non vengono
+      disegnati, vengono incollati così come sono. Finché non li carichi, al loro posto restano
+      dei segnaposto — e si vedono a un metro di distanza.
+      <b>Niente esce da questo computer</b>: le immagini restano nel browser.
+    </p>
+    <div id="asset"></div>
+    <div class="riga-bottoni">
+      <button class="secondario" id="btnRipacchetta">Scarica il pacchetto con le tue immagini</button>
+      <span class="nota" style="margin:0">così la prossima volta ricarichi solo questo</span>
+    </div>
+    <div id="esitoRipacchetta"></div>
+  </section>
+
+  <section id="s3" class="spento">
+    <h2><span class="n">3</span> Produzione</h2>
+    <div class="riga-bottoni"><button id="btnComponi">Componi tutte le Storie</button></div>
+    <div class="barra"><i id="barra"></i></div>
+    <pre class="console" id="log3">in attesa</pre>
+  </section>
+
+  <section id="s4" class="spento">
+    <h2><span class="n">4</span> Referto</h2>
+    <p class="nota">
+      Due confronti, e contano in modo diverso. <b>Misure</b>: il testo va a capo negli stessi punti
+      e l'inchiostro finisce alla stessa altezza — e' questo che decide se la Story e' la stessa
+      (il bbox si tollera fino a 2px, i conteggi di riga no). <b>Byte</b>: il file e' identico
+      carattere per carattere. Due immagini possono avere le stesse misure e byte diversi: cambia
+      solo il disegno dei bordi delle lettere.
+    </p>
+    <div id="verdetto"></div>
+    <div class="riga-bottoni">
+      <button class="secondario" id="btnRiferimento">Genera riferimento.json da questa esecuzione</button>
+    </div>
+    <p class="nota">
+      Da usare quando la superficie di produzione e' il browser: il metro va preso dove si
+      produce. Sostituisci il file accanto a questa pagina e i confronti successivi
+      misureranno browser contro browser.
+    </p>
+    <div style="overflow:auto"><table id="tabella"></table></div>
+  </section>
+
+  <section id="s5" class="spento">
+    <h2><span class="n">5</span> Consegna</h2>
+    <div class="riga-bottoni">
+      <button id="btnZip">Scarica tutto (.zip)</button>
+      <button class="secondario" id="btnTavola">Scarica la tavola di contatto</button>
+    </div>
+    <div class="griglia" id="griglia"></div>
+  </section>
+
+</div>
+
+<!--
+  Il codice Python sta in blocchi separati e non dentro stringhe JavaScript:
+  virgolette, apici e parentesi non vanno scappati, e il codice si legge
+  esattamente com'e' scritto.
+-->
+
+<script type="text/x-python" id="py_setup">
+import io, json, os, sys, shutil, zipfile, hashlib, base64
+
+STATO = {}
+
+
+def _md5(b):
+    return hashlib.md5(b).hexdigest()
+
+
+def ambiente_browser():
+    import PIL
+    from PIL import features
+    return json.dumps({"python": sys.version.split()[0],
+                       "pillow": PIL.__version__,
+                       "raqm": bool(features.check("raqm")),
+                       "freetype": features.version("freetype2")})
+
+
+def apri_pacchetto(riferimento_txt):
+    """Scompatta, esegue il preflight VERO del motore, prepara la lista di lavoro."""
+    # Lo stato del pacchetto precedente muore qui, prima ancora del preflight.
+    # Altrimenti un pacchetto rifiutato lascerebbe in piedi quello di prima e un
+    # clic su "Componi" produrrebbe le Stories del cliente sbagliato.
+    STATO.clear()
+    shutil.rmtree("/out", ignore_errors=True)
+    shutil.rmtree("/pack", ignore_errors=True)
+    os.makedirs("/pack", exist_ok=True)
+    try:
+        with zipfile.ZipFile("/pacchetto.zip") as z:
+            z.extractall("/pack")
+    except zipfile.BadZipFile:
+        return json.dumps({
+            "ok": False, "stories": 0, "avvisi": [],
+            "blocchi": ["Questo file non si apre: non e' un archivio valido.",
+                        "Di solito succede quando il download si interrompe. "
+                        "Riscaricalo e riprova."]}, ensure_ascii=False)
+
+    # Chi comprime la CARTELLA invece del suo contenuto ottiene uno zip con tutto
+    # dentro una sottocartella. E' un errore comune: invece di rifiutarlo si
+    # riscrive l'archivio senza quel prefisso, e da li' in poi e' un pacchetto
+    # normale per tutti - preflight compreso, che riestrae l'originale.
+    with zipfile.ZipFile("/pacchetto.zip") as z:
+        nomi = [n for n in z.namelist() if not n.endswith("/")]
+    if nomi and not any(n == "storykit.py" for n in nomi):
+        radici = set(n.split("/")[0] for n in nomi if "/" in n)
+        if len(radici) == 1:
+            prefisso = radici.pop() + "/"
+            if any(n == prefisso + "storykit.py" for n in nomi):
+                with zipfile.ZipFile("/pacchetto.zip") as z:
+                    dati = [(n[len(prefisso):], z.read(n))
+                            for n in nomi if n.startswith(prefisso)]
+                with zipfile.ZipFile("/pacchetto.zip", "w", zipfile.ZIP_DEFLATED) as z:
+                    for n, b in dati:
+                        z.writestr(n, b)
+                shutil.rmtree("/pack", ignore_errors=True)
+                os.makedirs("/pack", exist_ok=True)
+                with zipfile.ZipFile("/pacchetto.zip") as z:
+                    z.extractall("/pack")
+
+    # Prima di importare qualsiasi cosa: e' un pacchetto di Storie o no?
+    # Importare per primo faceva uscire un traceback Python al posto di una frase.
+    if not os.path.exists("/pack/storykit.py"):
+        visti = sorted(os.listdir("/pack"))[:6]
+        return json.dumps({
+            "ok": False,
+            "stories": 0,
+            "avvisi": [],
+            "blocchi": [
+                "Questo file non e' un pacchetto di Storie.",
+                "Dentro ho trovato: " + (", ".join(visti) if visti else "niente") + ".",
+                "Il pacchetto giusto e' quello che ti ha dato il progettista alla fine "
+                "del percorso: si chiama pacchetto_ qualcosa .zip e non va aperto, "
+                "va trascinato cosi' com'e'.",
+            ]}, ensure_ascii=False)
+
+    if "/pack" in sys.path:
+        sys.path.remove("/pack")
+    sys.path.insert(0, "/pack")
+    sys.modules.pop("storykit", None)
+    try:
+        import storykit as sk
+    except Exception as e:
+        return json.dumps({
+            "ok": False, "stories": 0, "avvisi": [],
+            "blocchi": ["Il pacchetto e' danneggiato: il programma che disegna le "
+                        "Storie non si apre (%s)." % e.__class__.__name__,
+                        "Riscaricalo dal progettista: probabilmente il download si e' "
+                        "interrotto a meta'."]}, ensure_ascii=False)
+
+    esito = sk.preflight("/pacchetto.zip", "/pack")
+
+    fuori = {"ok": bool(esito.get("ok")),
+             "stories": esito.get("stories", 0),
+             "blocchi": esito.get("blocchi", []),
+             "avvisi": esito.get("avvisi", []),
+             "motore": sk.VERSIONE}
+    if not esito.get("ok"):
+        return json.dumps(fuori, ensure_ascii=False)
+
+    prog = esito["progetto"]
+
+    # I ruoli tipografici si leggono dal pacchetto. Non si indovinano e non si
+    # ripiega in silenzio: Libreria si ferma da sola se un file non c'e'.
+    tipo = prog.get("typography", {})
+    percorsi, avvisi_font = {}, []
+    for ruolo in ("serif", "sans", "sans_bold", "script"):
+        v = tipo.get(ruolo) or {}
+        if v.get("file"):
+            percorsi[ruolo] = "/pack/fonts/" + v["file"]
+        elif ruolo == "sans_bold" and (tipo.get("sans") or {}).get("file"):
+            percorsi[ruolo] = "/pack/fonts/" + tipo["sans"]["file"]
+            avvisi_font.append("il pacchetto non dichiara un file per 'sans_bold': "
+                               "uso quello di 'sans'. E' un pacchetto vecchio.")
+    lib = sk.Libreria(percorsi)
+    spec = sk.Specifica("/pack/LAYOUTS.json")
+
+    lavoro = []
+    for r in prog["collections"]:
+        for s in r["stories"]:
+            lavoro.append({"tipo": "story", "id": s["id"], "raccolta": r["id"]})
+    for r in prog["collections"]:
+        lavoro.append({"tipo": "cover", "id": "COVER_" + r["id"], "raccolta": r["id"]})
+
+    STATO.update(sk=sk, prog=prog, spec=spec, lib=lib, lavoro=lavoro,
+                 esiti=[], immagini=[], anteprime=[],
+                 riferimento=(json.loads(riferimento_txt) if riferimento_txt else None))
+
+    os.makedirs("/out", exist_ok=True)
+
+    rif = STATO["riferimento"]
+    fuori.update(totale=len(lavoro),
+                 raccolte=[{"id": r["id"], "label": r["label"], "n": len(r["stories"])}
+                           for r in prog["collections"]],
+                 font={r: os.path.basename(p) for r, p in percorsi.items()},
+                 avvisi_font=avvisi_font,
+                 ambiente_locale=(rif.get("ambiente_locale") if rif else None))
+    return json.dumps(fuori, ensure_ascii=False)
+
+
+def componi_uno(i):
+    """Una immagine per chiamata: un errore ha un nome e non abbatte il lotto."""
+    sk, prog, spec, lib = STATO["sk"], STATO["prog"], STATO["spec"], STATO["lib"]
+    voce = STATO["lavoro"][i]
+    racc = [r for r in prog["collections"] if r["id"] == voce["raccolta"]][0]
+
+    if voce["tipo"] == "story":
+        story = [s for s in racc["stories"] if s["id"] == voce["id"]][0]
+        im, ref = sk.componi(story, spec, lib, prog["palette"], "/pack/assets",
+                             etichetta_raccolta=racc["label"],
+                             registro=prog["asset_registry"], progetto=prog)
+        STATO["immagini"].append(im)
+    else:
+        im, ref = sk.copertina(racc, spec, lib, prog["palette"], "/pack/assets",
+                               registro=prog["asset_registry"], progetto=prog)
+        STATO["anteprime"].append(sk.anteprima_copertina(im))
+
+    nome = voce["id"] + ".png"
+    b = io.BytesIO()
+    im.save(b, "PNG")
+    dati = b.getvalue()
+    with open("/out/" + nome, "wb") as f:
+        f.write(dati)
+
+    fit = ref.get("fit") or {}
+    mio = _md5(dati)
+    atteso, confronto = None, "nessun riferimento"
+    misure, delta = "nessun riferimento", []
+    rif = STATO.get("riferimento")
+    voce_rif = (rif or {}).get("immagini", {}).get(nome)
+    if voce_rif:
+        atteso = voce_rif["md5"]
+        confronto = "IDENTICO" if atteso == mio else "diverso"
+
+        # I byte possono differire per l'antialiasing e non voler dire niente.
+        # Cio' che conta e' se il testo va a capo negli stessi punti e se
+        # l'inchiostro finisce alla stessa altezza: quello cambia il layout.
+        # Il bbox si tollera fino a 2px: un pixel di scarto e' l'antialiasing del
+        # bordo di una lettera, non un layout diverso. Oltre, qualcosa si e'
+        # davvero spostato. I conteggi di riga invece si confrontano esatti:
+        # una riga in piu' o in meno non e' mai rumore.
+        TOLLERANZA_BBOX = 2
+        rb, mb = voce_rif.get("bbox"), ref.get("bbox_inchiostro")
+        if rb and mb:
+            scarto = max(abs(rb[0] - mb[0]), abs(rb[1] - mb[1]))
+            if scarto > TOLLERANZA_BBOX:
+                delta.append("inchiostro %s -> %s" % (rb, mb))
+        elif rb != mb:
+            delta.append("inchiostro %s -> %s" % (rb, mb))
+        rf = voce_rif.get("fit") or {}
+        for k in sorted(set(rf) | set(fit)):
+            if k == "fits":
+                continue
+            if rf.get(k) != fit.get(k):
+                delta.append("%s %s -> %s" % (k.replace("_lines", ""), rf.get(k), fit.get(k)))
+        misure = "UGUALI" if not delta else "DIVERSE"
+
+    ant = im.copy()
+    ant.thumbnail((216, 384))
+    ba = io.BytesIO()
+    ant.convert("RGB").save(ba, "PNG")
+
+    esito = {
+        "nome": nome,
+        "layout": ref.get("layout_id") or "cover",
+        "ok": bool(ref.get("ok")),
+        "bbox": ref.get("bbox_inchiostro"),
+        "righe": " · ".join("%s=%s" % (k.replace("_lines", ""), fit[k])
+                            for k in ("headline_lines", "body_lines", "list_lines",
+                                      "image_side", "screenshot_height") if k in fit),
+        "note": [m for n, o, m in ref.get("controlli", []) if not o]
+                + ["manca " + m for m in ref.get("mancanti", [])]
+                + list(ref.get("avvisi", [])),
+        "md5": mio,
+        "contrasto": ref.get("contrasto"),
+        "sfondo": ref.get("sfondo"),
+        "md5_atteso": atteso,
+        "confronto": confronto,
+        "misure": misure,
+        "delta": delta,
+        "fit": fit,
+        "byte": len(dati),
+        "anteprima": "data:image/png;base64," + base64.b64encode(ba.getvalue()).decode(),
+    }
+    STATO["esiti"].append(esito)
+    return json.dumps(esito, ensure_ascii=False)
+
+
+def chiudi():
+    """Tavola di contatto, referti e archivio unico."""
+    sk = STATO["sk"]
+    if STATO["immagini"]:
+        sk.tavola(STATO["immagini"], colonne=5, scala=0.22).save("/out/_TAVOLA.png")
+    if STATO["anteprime"]:
+        sk.tavola([a.convert("RGB").resize((540, 540)) for a in STATO["anteprime"]],
+                  colonne=3, scala=1.0).save("/out/_COPERTINE.png")
+
+    snello = [{k: v for k, v in e.items() if k != "anteprima"} for e in STATO["esiti"]]
+    with io.open("/out/_referti.json", "w", encoding="utf-8") as f:
+        json.dump(snello, f, ensure_ascii=False, indent=2)
+
+    with zipfile.ZipFile("/stories.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for n in sorted(os.listdir("/out")):
+            z.write("/out/" + n, n)
+
+    e_ = STATO["esiti"]
+    return json.dumps({"prodotte": len(e_),
+                       "identiche": len([e for e in e_ if e["confronto"] == "IDENTICO"]),
+                       "misure_uguali": len([e for e in e_ if e["misure"] == "UGUALI"]),
+                       "misure_diverse": [{"nome": e["nome"], "delta": e["delta"]}
+                                          for e in e_ if e["misure"] == "DIVERSE"],
+                       "senza_riferimento": len([e for e in e_ if e["misure"] == "nessun riferimento"]),
+                       "safe_area_ko": [e["nome"] for e in e_ if not e["ok"]],
+                       "byte_zip": os.path.getsize("/stories.zip")},
+                      ensure_ascii=False)
+
+
+# =============================================================================
+# Le immagini del cliente
+# =============================================================================
+
+# Quanto deve essere grande, al minimo, il lato corto. Sotto questi valori non si
+# carica: un logo da 200px steso a 300 diventa una macchia, e chi lo carica se ne
+# accorge a Stories pubblicate.
+MINIMI = {"logo": 512, "icon": 400, "photo": 660, "screenshot": 400}
+CONSIGLIATI = {"logo": 1024, "icon": 512, "photo": 1080, "screenshot": 900}
+
+
+def _anteprima(percorso, lato=148):
+    from PIL import Image
+    im = Image.open(percorso)
+    im = im.convert("RGBA")
+    im.thumbnail((lato, lato))
+    b = io.BytesIO()
+    im.save(b, "PNG")
+    return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+
+
+def _dove_usato(aid):
+    """In quali Stories compare. Serve a far capire al cliente perche' conta."""
+    prog = STATO["prog"]
+    dove = []
+    for c in prog.get("collections", []):
+        if aid in (c.get("cover_icon"), c.get("accent_icon")):
+            dove.append("copertina " + c["label"])
+        for st in c.get("stories", []):
+            for v in (st.get("assets") or {}).values():
+                if v == aid and st["id"] not in dove:
+                    dove.append(st["id"])
+    return dove
+
+
+def elenco_asset():
+    """I file che deve portare il cliente. Etichette e istruzioni vengono dal
+    pacchetto, non da qui: chi ha scritto il progetto sa cos'e' quella foto."""
+    fuori = []
+    for a in STATO["prog"].get("asset_registry", []):
+        if a.get("origin") != "client":
+            continue
+        p = "/pack/assets/" + a["filename"]
+        voce = {
+            "asset_id": a["asset_id"],
+            "etichetta": a.get("etichetta") or a["asset_id"],
+            "richiesta": a.get("richiesta") or "",
+            "tipo": a.get("type"),
+            "file": a["filename"],
+            "segnaposto": bool(a.get("segnaposto")),
+            "usato_in": _dove_usato(a["asset_id"]),
+            "consigliato": CONSIGLIATI.get(a.get("type"), 800),
+            "avvisi": a.get("_avvisi", []),
+        }
+        if os.path.exists(p):
+            from PIL import Image
+            with Image.open(p) as im:
+                voce["dimensioni"] = list(im.size)
+            voce["anteprima"] = _anteprima(p)
+        fuori.append(voce)
+    return json.dumps(fuori, ensure_ascii=False)
+
+
+def sostituisci_asset(asset_id, dati_b64, nome_originale):
+    """Mette il file del cliente al posto del segnaposto.
+
+    Non e' una semplice copia: la foto di un telefono porta con se' l'orientamento
+    nei metadati, e Pillow non lo applica da solo. Senza exif_transpose una foto
+    verticale entrerebbe coricata, e il cliente non capirebbe perche'.
+    """
+    from PIL import Image, ImageOps
+
+    voce = next((a for a in STATO["prog"]["asset_registry"] if a["asset_id"] == asset_id), None)
+    if voce is None:
+        return json.dumps({"ok": False, "errore": "asset sconosciuto: " + asset_id},
+                          ensure_ascii=False)
+
+    grezzo = base64.b64decode(dati_b64)
+    try:
+        im = Image.open(io.BytesIO(grezzo))
+        im.load()
+    except Exception:
+        return json.dumps({"ok": False, "errore":
+                           "«%s» non e' un'immagine che il browser sappia aprire. "
+                           "Se viene da un iPhone potrebbe essere in formato HEIC: "
+                           "esportala come JPEG o PNG e riprova." % nome_originale},
+                          ensure_ascii=False)
+
+    im = ImageOps.exif_transpose(im)      # raddrizza le foto scattate col telefono
+    tipo = voce.get("type")
+    corto = min(im.size)
+    minimo = MINIMI.get(tipo, 400)
+    if corto < minimo:
+        return json.dumps({"ok": False, "errore":
+                           "troppo piccola: %dx%d. Serve almeno %dpx di lato corto, "
+                           "altrimenti nelle Storie si vede sgranata."
+                           % (im.size[0], im.size[1], minimo)}, ensure_ascii=False)
+
+    avvisi = []
+    consigliato = CONSIGLIATI.get(tipo, 800)
+    if corto < consigliato:
+        avvisi.append("va bene, ma sotto i %dpx consigliati: se ne hai una piu' grande, meglio."
+                      % consigliato)
+
+    destinazione = "/pack/assets/" + voce["filename"]
+    if voce["filename"].lower().endswith(".png"):
+        im = im.convert("RGBA")
+        if tipo in ("logo", "icon"):
+            alpha = im.getchannel("A")
+            if alpha.getextrema()[0] == 255:
+                avvisi.append("non ha lo sfondo trasparente: nelle Storie comparira' "
+                              "dentro un rettangolo pieno.")
+        im.save(destinazione, "PNG")
+    else:
+        im.convert("RGB").save(destinazione, "JPEG", quality=92)
+
+    voce["segnaposto"] = False
+    voce["status"] = "fornito"
+    voce["_avvisi"] = avvisi
+    voce["origine_file"] = nome_originale
+
+    STATO["asset_toccati"] = True
+    return json.dumps({"ok": True, "avvisi": avvisi,
+                       "dimensioni": list(im.size),
+                       "anteprima": _anteprima(destinazione)}, ensure_ascii=False)
+
+
+def ripacchetta():
+    """Riscrive progetto e manifest, poi richiude lo zip. Il pacchetto che esce
+    deve superare il proprio preflight: se non lo superasse sarebbe peggio di non
+    darlo, perche' sembrerebbe buono."""
+    prog = json.loads(json.dumps(STATO["prog"]))     # copia, senza i campi interni
+    for a in prog.get("asset_registry", []):
+        a.pop("_avvisi", None)
+    testo = json.dumps(prog, ensure_ascii=False, indent=2)
+    with io.open("/pack/PROJECT_HANDOFF.json", "w", encoding="utf-8") as f:
+        f.write(testo)
+
+    righe = ["percorso,byte,md5"]
+    for radice, _, file in os.walk("/pack"):
+        for n in sorted(file):
+            p = os.path.join(radice, n)
+            arc = os.path.relpath(p, "/pack").replace(os.sep, "/")
+            if arc in ("MANIFEST.csv", "PROJECT_HANDOFF.json", "LEGGIMI.txt"):
+                continue
+            with open(p, "rb") as fh:
+                righe.append("%s,%d,%s" % (arc, os.path.getsize(p), _md5(fh.read())))
+    righe.append("PROJECT_HANDOFF.json,%d,-" % len(testo.encode("utf-8")))
+    with io.open("/pack/MANIFEST.csv", "w", encoding="utf-8") as f:
+        f.write("\n".join(righe) + "\n")
+
+    fuori = "/pacchetto_aggiornato.zip"
+    with zipfile.ZipFile(fuori, "w", zipfile.ZIP_DEFLATED) as z:
+        for radice, _, file in os.walk("/pack"):
+            for n in sorted(file):
+                p = os.path.join(radice, n)
+                z.write(p, os.path.relpath(p, "/pack").replace(os.sep, "/"))
+
+    sk = STATO["sk"]
+    esito = sk.preflight(fuori, "/verifica_pack")
+    shutil.rmtree("/verifica_pack", ignore_errors=True)
+    return json.dumps({"ok": bool(esito.get("ok")),
+                       "blocchi": esito.get("blocchi", []),
+                       "byte": os.path.getsize(fuori),
+                       "mancano": [a.get("etichetta") or a["asset_id"]
+                                   for a in STATO["prog"]["asset_registry"]
+                                   if a.get("origin") == "client" and a.get("segnaposto")]},
+                      ensure_ascii=False)
+
+
+def esporta_riferimento():
+    """Rigenera riferimento.json dai risultati di QUESTA esecuzione.
+
+    Serve quando la superficie di produzione e' il browser: il metro deve essere
+    preso dove si produce, non altrove. Un riferimento fatto sul computer di chi
+    sviluppa misura una freetype che il cliente non usera' mai.
+    """
+    voci = {}
+    for e in STATO["esiti"]:
+        voci[e["nome"]] = {"md5": e["md5"], "byte": e["byte"],
+                           "layout": e["layout"], "bbox": e["bbox"],
+                           "fit": e["fit"] or None}
+    return json.dumps({"generato_da": "compositore.html · esporta_riferimento()",
+                       "ambiente_locale": json.loads(ambiente_browser()),
+                       "conteggio": len(voci),
+                       "immagini": voci}, ensure_ascii=False, indent=2)
+
+
+def leggi(percorso):
+    with open(percorso, "rb") as f:
+        return f.read()
+</script>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.5/full/pyodide.js"></script>
+<script>
+const VERSIONE_PYODIDE = "v314.0.5";
+
+/* Due facce, un file solo.
+   - senza parametri: quella che vede il CLIENTE. Dice se le sue Storie stanno
+     dentro l'area sicura e cosa non va. Niente md5, niente confronti, niente
+     nomi di librerie.
+   - con ?tecnico in fondo all'indirizzo: quella per chi mantiene il sistema.
+     Tiene il confronto con una produzione precedente, che e' il controllo di
+     regressione: e' cosi' che si e' scoperto che due versioni di freetype
+     spezzavano il testo in punti diversi.
+   Un interruttore invece di due file perche' due file divergono, e la copia
+   sbagliata la scopre il cliente. */
+const TECNICO = new URLSearchParams(location.search).has("tecnico");
+const $ = (id) => document.getElementById(id);
+let pyodide = null, RIFERIMENTO = null, TOTALE = 0, ESITI = [];
+
+/* Cede il controllo alla pagina fra una Story e l'altra, senza farsi strozzare.
+   setTimeout in una scheda in secondo piano viene rallentato a un giro al secondo
+   o peggio: la produzione sembra piantata mentre invece sta solo aspettando il
+   timer. I messaggi di MessageChannel non subiscono quel limite. */
+const _canale = new MessageChannel();
+let _inCoda = [];
+_canale.port1.onmessage = () => { const f = _inCoda.shift(); if (f) f(); };
+const cedi = () => new Promise((r) => { _inCoda.push(r); _canale.port2.postMessage(0); });
+
+const scrivi   = (id, t) => { $(id).textContent = t; };
+const nascondi = (id) => { const e = $(id); if (e) e.style.display = "none"; };
+const spegni   = (id) => $(id).classList.add("spento");
+const aggiungi = (id, t) => { $(id).textContent += "\n" + t; $(id).scrollTop = $(id).scrollHeight; };
+const accendi  = (id) => $(id).classList.remove("spento");
+
+/* --- 1 · avvio --------------------------------------------------------- */
+/* La faccia da cliente si monta prima che lui veda qualcosa. */
+if (!TECNICO) {
+  document.querySelector(".occhiello").textContent =
+    "Le tue Storie in Evidenza vengono composte qui, dentro il tuo browser. " +
+    "Nessun file esce da questo computer e non serve nessun programma.";
+  $("s1").querySelector(".nota").textContent =
+    "La prima volta ci mette una ventina di secondi ad avviarsi. Le altre e' immediato.";
+  $("s4").querySelector("h2").innerHTML = "<span class='n'>4</span> Controllo";
+  $("s4").querySelectorAll(".nota").forEach((n) => n.remove());
+  $("s4").insertAdjacentHTML("afterbegin", "");
+  const nota = document.createElement("p");
+  nota.className = "nota";
+  nota.textContent = "Instagram copre i bordi delle Storie con la sua interfaccia. " +
+    "Qui sotto c'e' il controllo, Storia per Storia, che il testo stia dentro la parte " +
+    "che si vede sempre.";
+  $("s4").querySelector("h2").insertAdjacentElement("afterend", nota);
+  nascondi("btnRiferimento");
+  $("s3").querySelector("h2").innerHTML = "<span class='n'>3</span> Crea le Storie";
+  $("btnComponi").textContent = "Crea tutte le Storie";
+} else {
+  document.title = "Compositore Storie — modalità tecnica";
+  document.querySelector("h1").textContent = "Compositore Storie — modalità tecnica";
+}
+
+$("btnAvvia").addEventListener("click", async () => {
+  $("btnAvvia").disabled = true;
+  scrivi("log1", "carico Pyodide " + VERSIONE_PYODIDE + " …");
+  try {
+    pyodide = await loadPyodide({
+      indexURL: "https://cdn.jsdelivr.net/pyodide/" + VERSIONE_PYODIDE + "/full/"
+    });
+    // numpy serve a verifica(): e' cosi' che il motore trova il bbox reale
+    // dell'inchiostro. Senza, la composizione parte e muore alla prima Story.
+    aggiungi("log1", "carico Pillow e numpy …");
+    await pyodide.loadPackage(["pillow", "numpy"]);
+    pyodide.runPython($("py_setup").textContent);
+
+    const a = JSON.parse(pyodide.runPython("ambiente_browser()"));
+    if (!TECNICO) {
+      aggiungi("log1", "");
+      aggiungi("log1", "Motore pronto. Ora carica il tuo pacchetto qui sotto.");
+      accendi("s2");
+      return;
+    }
+    aggiungi("log1", "");
+    aggiungi("log1", "QUI (browser)   python " + a.python + " · pillow " + a.pillow +
+                     " · raqm " + a.raqm + " · freetype " + a.freetype);
+
+    try {
+      const r = await fetch("riferimento.json", { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      RIFERIMENTO = await r.text();
+      const l = JSON.parse(RIFERIMENTO).ambiente_locale;
+      aggiungi("log1", "IN LOCALE       python " + l.python + " · pillow " + l.pillow +
+                       " · raqm " + l.raqm + " · freetype " + l.freetype);
+      const diff = [];
+      if (l.pillow !== a.pillow) diff.push("pillow");
+      if (String(l.raqm) !== String(a.raqm)) diff.push("raqm");
+      if (l.freetype !== a.freetype) diff.push("freetype");
+      aggiungi("log1", diff.length
+        ? "ATTENZIONE: differiscono " + diff.join(", ") + " — i PNG potrebbero non venire identici"
+        : "i due ambienti coincidono su pillow, raqm e freetype");
+    } catch (e) {
+      aggiungi("log1", "riferimento.json non leggibile (" + e.message + ").");
+      aggiungi("log1", "Il confronto byte-per-byte verra' saltato. Se hai aperto la pagina con");
+      aggiungi("log1", "doppio clic, servila invece cosi':   python -m http.server 8000");
+    }
+    aggiungi("log1", "");
+    aggiungi("log1", "motore pronto.");
+    accendi("s2");
+  } catch (e) {
+    aggiungi("log1", "AVVIO FALLITO: " + e.message);
+    $("btnAvvia").disabled = false;
+  }
+});
+
+/* Gli avvisi del motore sono scritti per chi lo mantiene. Al cliente arrivano
+   comunque - ASSET_POLICY dice che il ripiego sui font deve arrivare fino a lui -
+   ma nella sua lingua. Quello che non so tradurre passa cosi' com'e': meglio una
+   frase tecnica che un avviso sparito. */
+/* Le note di una singola Story. Stessa logica di traduci(): quello che non so
+   tradurre passa cosi' com'e'. */
+function traduciNota(n) {
+  if (n.indexOf("contrasto") >= 0)
+    return "Su questo sfondo il testo non si legge abbastanza. " +
+           "Non si aggiusta da qui: lo sfondo lo decide il progettista.";
+  if (n.indexOf("inchiostro a y") >= 0)
+    return "Del testo esce dalla zona che Instagram mostra sempre: una parte " +
+           "finirebbe sotto la barra di risposta.";
+  if (n.indexOf("bottone chiude a y") >= 0)
+    return "Il bottone e' troppo in basso: col pollice sopra non si vedrebbe.";
+  if (n.indexOf("manca ") === 0)
+    return "Manca un'immagine: " + n.slice(6);
+  return n;
+}
+
+function traduci(a) {
+  if (a.indexOf("font sono di ripiego") >= 0)
+    return "I caratteri non sono font tuoi originali: sono i tre scelti col progettista " +
+           "per il tuo brand. E' voluto, non e' un errore.";
+  if (a.indexOf("compare in") >= 0 && a.indexOf("screenshot") >= 0) {
+    const n = (a.match(/in (\d+) Stories/) || [])[1];
+    return "Lo stesso screenshot compare in " + (n || "piu' di due") + " Storie. " +
+           "Oltre due volte una testimonianza perde forza: valuta se sostituirne una.";
+  }
+  if (a.indexOf("non usati da nessuna Story") >= 0)
+    return null;   // e' roba di progetto: al cliente non chiede niente
+  if (a.indexOf("sans_bold") >= 0)
+    return "Il pacchetto e' stato fatto con una versione precedente del progettista. " +
+           "Funziona, ma se puoi fattelo rigenerare.";
+  return a;
+}
+
+/* --- 2 · pacchetto ----------------------------------------------------- */
+const drop = $("drop");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("sopra"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("sopra"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault(); drop.classList.remove("sopra");
+  if (e.dataTransfer.files.length) caricaPacchetto(e.dataTransfer.files[0]);
+});
+$("file").addEventListener("change", (e) => {
+  if (e.target.files.length) caricaPacchetto(e.target.files[0]);
+});
+
+async function caricaPacchetto(f) {
+  // finche' questo pacchetto non e' accettato, a valle non si tocca niente
+  ["s2b", "s3", "s4", "s5"].forEach(spegni);
+  $("asset").innerHTML = "";
+  TOTALE = 0; ESITI = [];
+  scrivi("log3", "in attesa");
+  $("barra").style.width = "0";
+  $("tabella").innerHTML = ""; $("griglia").innerHTML = ""; $("verdetto").innerHTML = "";
+
+  scrivi("log2", "leggo " + f.name + " (" + (f.size / 1e6).toFixed(1) + " MB) …");
+  pyodide.FS.writeFile("/pacchetto.zip", new Uint8Array(await f.arrayBuffer()));
+  pyodide.globals.set("_rif", RIFERIMENTO || "");
+
+  let e;
+  try {
+    e = JSON.parse(pyodide.runPython("apri_pacchetto(_rif)"));
+  } catch (err) {
+    // Se arriva qui e' successo qualcosa che non avevo previsto. Al cliente si dice
+    // cosa fare; il dettaglio tecnico resta nella console, per chi lo sa leggere.
+    console.error(err);
+    aggiungi("log2", "");
+    aggiungi("log2", "Non sono riuscito ad aprire questo file.");
+    aggiungi("log2", "Controlla di aver trascinato il pacchetto che ti ha dato il");
+    aggiungi("log2", "progettista, e non un altro archivio.");
+    if (TECNICO) {
+      aggiungi("log2", "");
+      aggiungi("log2", err.message);
+    }
+    return;
+  }
+
+  if (!e.ok) {
+    aggiungi("log2", "");
+    if (TECNICO) {
+      aggiungi("log2", "ESITO: RIFIUTATO — non viene prodotto niente.");
+      e.blocchi.forEach((b) => aggiungi("log2", "  BLOCCA  " + b));
+      e.avvisi.forEach((a) => aggiungi("log2", "  avviso  " + a));
+    } else {
+      aggiungi("log2", "Non posso creare le Storie con questo file.");
+      aggiungi("log2", "");
+      e.blocchi.forEach((b) => aggiungi("log2", b));
+    }
+    return;
+  }
+
+  aggiungi("log2", "");
+  if (TECNICO) {
+    aggiungi("log2", "ESITO: ACCETTATO · " + e.stories + " Storie + " +
+                     (e.totale - e.stories) + " copertine · motore " + e.motore);
+    e.raccolte.forEach((r) => aggiungi("log2", "  " + r.id + " · " + r.label + " · " + r.n + " Storie"));
+    aggiungi("log2", "  font: " + Object.entries(e.font).map(([k, v]) => k + "=" + v).join("   "));
+    (e.avvisi_font || []).forEach((a) => aggiungi("log2", "  avviso  " + a));
+    e.avvisi.forEach((a) => aggiungi("log2", "  avviso  " + a));
+  } else {
+    aggiungi("log2", "Pacchetto aperto: " + e.stories + " Storie e " +
+                     (e.totale - e.stories) + " copertine.");
+    e.raccolte.forEach((r) => aggiungi("log2", "   " + r.label + " — " + r.n + " Storie"));
+    const avvisi = (e.avvisi_font || []).concat(e.avvisi).map(traduci).filter(Boolean);
+    if (avvisi.length) {
+      aggiungi("log2", "");
+      aggiungi("log2", "Due cose da sapere:");
+      avvisi.forEach((a) => aggiungi("log2", "   - " + a));
+    }
+  }
+
+  TOTALE = e.totale;
+  disegnaAsset();
+  accendi("s2b");
+  accendi("s3");
+}
+
+/* --- 2b · le immagini del cliente ------------------------------------------ */
+function disegnaAsset() {
+  const voci = JSON.parse(pyodide.runPython("elenco_asset()"));
+  const c = $("asset");
+  if (!voci.length) {
+    c.innerHTML = "<p class='nota'>Questo pacchetto non chiede nessuna immagine tua.</p>";
+    return;
+  }
+  c.innerHTML = voci.map((v) => rigaAsset(v)).join("");
+  voci.forEach((v) => collegaRiga(v.asset_id));
+  contaMancanti(voci);
+}
+
+function rigaAsset(v) {
+  const dim = v.dimensioni ? v.dimensioni[0] + "×" + v.dimensioni[1] + "px" : "";
+  const stato = v.segnaposto
+    ? "<div class='stato da'>segnaposto — da sostituire</div>"
+    : "<div class='stato fatto'>caricata · " + dim + "</div>";
+  const avvisi = (v.avvisi || []).map((a) =>
+    "<div class='stato male'>" + a + "</div>").join("");
+  const dove = v.usato_in.length
+    ? "<div class='come'>compare in: " + v.usato_in.join(", ") + "</div>" : "";
+  return "<div class='asset' id='as_" + v.asset_id + "'>" +
+    "<img class='mini' id='im_" + v.asset_id + "' src='" + (v.anteprima || "") + "' alt=''>" +
+    "<div class='testo'>" +
+      "<div class='titolo'>" + v.etichetta + "</div>" +
+      (v.richiesta ? "<div class='come'>" + v.richiesta + "</div>" : "") + dove +
+      "<div id='st_" + v.asset_id + "'>" + stato + avvisi + "</div>" +
+    "</div>" +
+    "<div class='azione'>" +
+      "<button class='secondario' data-carica='" + v.asset_id + "'>" +
+        (v.segnaposto ? "Carica" : "Sostituisci") + "</button>" +
+      "<input type='file' accept='image/*' hidden id='fi_" + v.asset_id + "'>" +
+    "</div></div>";
+}
+
+function collegaRiga(id) {
+  const riga = $("as_" + id), input = $("fi_" + id);
+  riga.querySelector("[data-carica]").addEventListener("click", () => input.click());
+  input.addEventListener("change", (e) => {
+    if (e.target.files.length) caricaAsset(id, e.target.files[0]);
+  });
+  riga.addEventListener("dragover", (e) => { e.preventDefault(); riga.classList.add("sopra"); });
+  riga.addEventListener("dragleave", () => riga.classList.remove("sopra"));
+  riga.addEventListener("drop", (e) => {
+    e.preventDefault(); riga.classList.remove("sopra");
+    if (e.dataTransfer.files.length) caricaAsset(id, e.dataTransfer.files[0]);
+  });
+}
+
+async function caricaAsset(id, file) {
+  const st = $("st_" + id);
+  st.innerHTML = "<div class='stato da'>leggo " + file.name + " …</div>";
+
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let b64 = "", pezzo = 8192;
+  for (let i = 0; i < buf.length; i += pezzo)
+    b64 += String.fromCharCode.apply(null, buf.subarray(i, i + pezzo));
+  pyodide.globals.set("_dati", btoa(b64));
+  pyodide.globals.set("_id", id);
+  pyodide.globals.set("_nome", file.name);
+
+  const r = JSON.parse(pyodide.runPython("sostituisci_asset(_id, _dati, _nome)"));
+  if (!r.ok) {
+    st.innerHTML = "<div class='stato male'>" + r.errore + "</div>";
+    return;
+  }
+  $("im_" + id).src = r.anteprima;
+  st.innerHTML = "<div class='stato fatto'>caricata · " +
+                 r.dimensioni[0] + "×" + r.dimensioni[1] + "px</div>" +
+                 r.avvisi.map((a) => "<div class='stato male'>" + a + "</div>").join("");
+  $("as_" + id).querySelector("[data-carica]").textContent = "Sostituisci";
+
+  // le Stories gia' composte non valgono piu': sono fatte col segnaposto
+  ["s4", "s5"].forEach(spegni);
+  $("tabella").innerHTML = ""; $("griglia").innerHTML = ""; $("verdetto").innerHTML = "";
+  scrivi("log3", "immagine cambiata: ricomponi per vederla nelle Storie");
+  $("barra").style.width = "0";
+  contaMancanti(JSON.parse(pyodide.runPython("elenco_asset()")));
+}
+
+function contaMancanti(voci) {
+  const manca = voci.filter((v) => v.segnaposto).length;
+  const h = $("s2b").querySelector("h2");
+  h.innerHTML = "<span class='n'>2b</span> Le tue immagini" +
+    (manca ? " — <span style='color:var(--attesa)'>" + manca + " ancora da caricare</span>"
+           : " — <span style='color:var(--ok)'>tutte caricate</span>");
+}
+
+$("btnRipacchetta").addEventListener("click", () => {
+  const avviso = $("esitoRipacchetta");
+  const r = JSON.parse(pyodide.runPython("ripacchetta()"));
+  if (!r.ok) {
+    // Un pacchetto che non supera il proprio controllo non si consegna: sembrerebbe
+    // buono e si romperebbe dopo, quando nessuno sa piu' perche'.
+    avviso.className = "verdetto ko";
+    avviso.innerHTML = "<b>Non te lo do: non supera il suo stesso controllo</b>" +
+                       r.blocchi.join("<br>");
+    return;
+  }
+  scarica("/pacchetto_aggiornato.zip", "pacchetto_aggiornato.zip", "application/zip");
+  avviso.className = "verdetto " + (r.mancano.length ? "avviso" : "ok");
+  avviso.innerHTML = "<b>Pacchetto aggiornato, " + (r.byte / 1e6).toFixed(1) + " MB</b>" +
+    (r.mancano.length
+      ? "Dentro ci sono le immagini che hai caricato. Mancano ancora: <b>" +
+        r.mancano.join("</b>, <b>") + "</b> - al loro posto restano i segnaposto."
+      : "Ci sono tutte le tue immagini. E' il file da tenere: la prossima volta carica questo.");
+});
+
+/* --- 3 · produzione ---------------------------------------------------- */
+$("btnComponi").addEventListener("click", async () => {
+  $("btnComponi").disabled = true;
+  ESITI = [];
+  scrivi("log3", "");
+  $("tabella").innerHTML = ""; $("griglia").innerHTML = ""; $("verdetto").innerHTML = "";
+  const t0 = performance.now();
+
+  for (let i = 0; i < TOTALE; i++) {
+    pyodide.globals.set("_i", i);
+    let e;
+    try {
+      e = JSON.parse(pyodide.runPython("componi_uno(_i)"));
+    } catch (err) {
+      aggiungi("log3", "ERRORE alla numero " + (i + 1) + ": " + err.message);
+      break;
+    }
+    ESITI.push(e);
+    aggiungi("log3", (e.nome + "               ").slice(0, 16) +
+                     "misure " + e.misure + (e.delta.length ? "  (" + e.delta.join(", ") + ")" : ""));
+    $("barra").style.width = (100 * (i + 1) / TOTALE) + "%";
+    await cedi();   // lascia respirare la pagina, anche se e' in secondo piano
+  }
+
+  const fine = JSON.parse(pyodide.runPython("chiudi()"));
+  aggiungi("log3", "");
+  aggiungi("log3", fine.prodotte + " immagini in " +
+                   ((performance.now() - t0) / 1000).toFixed(1) + " s · archivio " +
+                   (fine.byte_zip / 1e6).toFixed(1) + " MB");
+
+  disegnaReferto(fine);
+  disegnaGriglia();
+  accendi("s4"); accendi("s5");
+  $("btnComponi").disabled = false;
+});
+
+/* --- 4 · referto ------------------------------------------------------- */
+function disegnaReferto(fine) {
+  const t = $("tabella");
+  if (!TECNICO) {
+    t.innerHTML = "<tr><th>Storia</th><th>esito</th><th>note</th></tr>";
+    ESITI.forEach((e) => {
+      const note = (e.note || []).map(traduciNota).join(" · ");
+      t.insertAdjacentHTML("beforeend",
+        "<tr><td><b>" + e.nome.replace(".png", "") + "</b></td>" +
+        "<td class='esito " + (e.ok ? "ok'>tutto dentro" : "ko'>da guardare") + "</td>" +
+        "<td style='white-space:normal'>" + (note || "—") + "</td></tr>");
+    });
+  } else {
+  t.innerHTML = "<tr><th>immagine</th><th>layout</th><th>safe area</th><th>contrasto</th>" +
+                "<th>inchiostro</th><th>righe</th><th>misure vs locale</th>" +
+                "<th>byte vs locale</th></tr>";
+  ESITI.forEach((e) => {
+    const clm = e.misure === "UGUALI" ? "ok" : (e.misure === "DIVERSE" ? "ko" : "na");
+    const clb = e.confronto === "IDENTICO" ? "ok" : "na";
+    t.insertAdjacentHTML("beforeend",
+      "<tr><td><b>" + e.nome.replace(".png", "") + "</b></td>" +
+      "<td>" + e.layout + "</td>" +
+      "<td class='esito " + (e.ok ? "ok'>ok" : "ko'>DA VEDERE") + "</td>" +
+      "<td class='mono'>" + (e.contrasto ? e.contrasto.toFixed(2) + ":1" : "—") + "</td>" +
+      "<td class='mono'>" + (e.bbox ? "y " + e.bbox[0] + "–" + e.bbox[1] : "—") + "</td>" +
+      "<td class='mono'>" + (e.righe || "—") + "</td>" +
+      "<td class='esito " + clm + "'>" + e.misure +
+        (e.delta.length ? "<div class='mono' style='font-weight:400'>" + e.delta.join("<br>") + "</div>" : "") +
+      "</td>" +
+      "<td class='esito " + clb + "'>" + e.confronto + "</td></tr>");
+  });
+  }
+
+  const v = $("verdetto");
+  if (!TECNICO) {
+    const ko = fine.safe_area_ko.length;
+    v.className = ko ? "verdetto ko" : "verdetto ok";
+    // Due modi diversi di non andare bene, e due cose diverse da chiedere al
+    // progettista: accorciare un testo, o rifare uno sfondo.
+    const perContrasto = ESITI.filter((x) => !x.ok &&
+      (x.note || []).some((n) => n.indexOf("contrasto") >= 0))
+      .map((x) => x.nome.replace(".png", ""));
+    const perSpazio = fine.safe_area_ko
+      .map((n) => n.replace(".png", ""))
+      .filter((n) => perContrasto.indexOf(n) < 0);
+    v.innerHTML = ko
+      ? "<b>" + ko + " Storie su " + fine.prodotte + " non vanno bene</b>" +
+        (perSpazio.length
+          ? "<b style='display:inline'>Testo fuori posto:</b> " + perSpazio.join(", ") +
+            " — su Instagram una parte finirebbe sotto la barra di risposta. " +
+            "Vanno accorciate.<br>"
+          : "") +
+        (perContrasto.length
+          ? "<b style='display:inline'>Testo poco leggibile sullo sfondo:</b> " +
+            perContrasto.join(", ") + " — va rifatto lo sfondo, non il testo.<br>"
+          : "") +
+        "<br>Da qui non si aggiusta: torna dal progettista con questo elenco."
+      : "<b>Tutte e " + fine.prodotte + " sono a posto</b>" +
+        "Il testo sta dentro la zona che Instagram mostra sempre, e si legge bene " +
+        "sullo sfondo. Puoi scaricarle qui sotto.";
+    return;
+  }
+  if (fine.prodotte === 0) {
+    v.className = "verdetto ko";
+    v.innerHTML = "<b>Nessuna immagine prodotta</b>La composizione si e' fermata al primo errore. " +
+                  "Il dettaglio e' nel riquadro qui sopra.";
+  } else if (fine.senza_riferimento === fine.prodotte) {
+    // Nessun riferimento non e' un errore: e' un pacchetto mai prodotto prima.
+    // Cio' che conta comunque, e che il motore verifica sempre, e' la safe area.
+    const ko = fine.safe_area_ko.length;
+    v.className = ko ? "verdetto ko" : "verdetto avviso";
+    v.innerHTML = "<b>" + (ko
+        ? ko + " immagini su " + fine.prodotte + " NON stanno nell'area sicura"
+        : fine.prodotte + " immagini su " + fine.prodotte + " dentro l'area sicura") + "</b>" +
+      (ko ? fine.safe_area_ko.join(", ") + "<br><br>" : "") +
+      "Per questo pacchetto non esiste un riferimento, quindi non c'e' niente con cui " +
+      "confrontare i file: e' la prima volta che viene prodotto. " +
+      "Se vuoi che le prossime esecuzioni si confrontino con questa, genera il riferimento " +
+      "col bottone qui sotto.";
+  } else if (fine.misure_diverse.length) {
+    v.className = "verdetto ko";
+    v.innerHTML = "<b>" + fine.misure_diverse.length + " immagini su " + fine.prodotte +
+                  " hanno misure diverse dal locale</b>" +
+                  "Non e' antialiasing: il testo va a capo in un punto diverso, o l'inchiostro " +
+                  "finisce a un'altezza diversa. Il layout non e' lo stesso.<br><br>" +
+                  fine.misure_diverse.map((m) =>
+                    "<b style='display:inline'>" + m.nome.replace(".png", "") + "</b> — " +
+                    m.delta.join(" · ")).join("<br>");
+  } else if (fine.identiche === fine.prodotte) {
+    v.className = "verdetto ok";
+    v.innerHTML = "<b>" + fine.identiche + " immagini su " + fine.prodotte +
+                  " identiche byte per byte a quelle prodotte in locale</b>" +
+                  "Il browser e il computer producono lo stesso file. " +
+                  (fine.safe_area_ko.length
+                    ? "Attenzione pero': " + fine.safe_area_ko.join(", ") + " non stanno nell'area sicura."
+                    : "Tutte dentro l'area sicura.");
+  } else {
+    v.className = "verdetto avviso";
+    v.innerHTML = "<b>Stesse misure, byte diversi su " + (fine.prodotte - fine.identiche) +
+                  " immagini su " + fine.prodotte + "</b>" +
+                  "Il testo va a capo negli stessi punti e l'inchiostro finisce alla stessa altezza: " +
+                  "il layout e' identico. A differire e' solo il disegno dei bordi delle lettere, " +
+                  "perche' le due versioni di freetype non arrotondano allo stesso modo. " +
+                  "Le Stories sono equivalenti, i file no.";
+  }
+}
+
+/* --- 5 · consegna ------------------------------------------------------ */
+function disegnaGriglia() {
+  const g = $("griglia");
+  g.innerHTML = ESITI.map((e) =>
+    "<div class='cella'><img src='" + e.anteprima + "' alt='" + e.nome + "'>" +
+    "<a href='#' data-nome='" + e.nome + "'>" + e.nome.replace(".png", "") + "</a></div>").join("");
+  g.querySelectorAll("a").forEach((a) => a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    scarica("/out/" + a.dataset.nome, a.dataset.nome, "image/png");
+  }));
+}
+
+function scarica(percorsoPy, nome, tipo) {
+  pyodide.globals.set("_p", percorsoPy);
+  const dati = pyodide.runPython("leggi(_p)").toJs();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([dati], { type: tipo }));
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+$("btnRiferimento").addEventListener("click", () => {
+  const testo = pyodide.runPython("esporta_riferimento()");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([testo], { type: "application/json" }));
+  a.download = "riferimento.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+
+$("btnZip").addEventListener("click", () =>
+  scarica("/stories.zip", "storie_in_evidenza.zip", "application/zip"));
+$("btnTavola").addEventListener("click", () =>
+  scarica("/out/_TAVOLA.png", "tavola_di_contatto.png", "image/png"));
+</script>
+</body>
+</html>
