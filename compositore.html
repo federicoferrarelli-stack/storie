@@ -309,7 +309,7 @@ with zipfile.ZipFile(pacchetto_corretto, "w", zipfile.ZIP_DEFLATED) as z:
 # Il preflight controlla il pacchetto corretto, non quello originale.
 shutil.rmtree("/verifica_pack", ignore_errors=True)
 esito = sk.preflight(pacchetto_corretto, "/verifica_pack")
-    fuori = {"ok": bool(esito.get("ok")),
+fuori = {"ok": bool(esito.get("ok")),
              "stories": esito.get("stories", 0),
              "blocchi": esito.get("blocchi", []),
              "avvisi": esito.get("avvisi", []),
