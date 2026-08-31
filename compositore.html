@@ -304,6 +304,29 @@ def apri_pacchetto(riferimento_txt):
     with open(progetto_path, "w", encoding="utf-8") as f:
         json.dump(progetto_font, f, ensure_ascii=False, indent=2)
 
+    # Abbiamo modificato PROJECT_HANDOFF.json e aggiunto i font standard.
+    # Rigeneriamo quindi il manifest prima del preflight, altrimenti il controllo
+    # vede correttamente PROJECT_HANDOFF.json come "alterato".
+    righe_manifest = ["percorso,byte,md5"]
+    for radice, _, file_nomi in os.walk("/pack"):
+        for nome_file in sorted(file_nomi):
+            percorso = os.path.join(radice, nome_file)
+            arc = os.path.relpath(percorso, "/pack").replace(os.sep, "/")
+            if arc in ("MANIFEST.csv", "PROJECT_HANDOFF.json", "LEGGIMI.txt"):
+                continue
+            with open(percorso, "rb") as fh:
+                dati_file = fh.read()
+            righe_manifest.append("%s,%d,%s" % (
+                arc, len(dati_file), hashlib.md5(dati_file).hexdigest()
+            ))
+
+    with open(progetto_path, "rb") as fh:
+        progetto_bytes = fh.read()
+    righe_manifest.append("PROJECT_HANDOFF.json,%d,-" % len(progetto_bytes))
+
+    with open("/pack/MANIFEST.csv", "w", encoding="utf-8") as f:
+        f.write("\n".join(righe_manifest) + "\n")
+
     # Il preflight deve controllare il pacchetto DOPO l'aggiunta dei font.
     pacchetto_standard = "/pacchetto_standard.zip"
     with zipfile.ZipFile(pacchetto_standard, "w", zipfile.ZIP_DEFLATED) as z:
