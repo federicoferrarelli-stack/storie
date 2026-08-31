@@ -176,14 +176,13 @@ def ambiente_browser():
 
 
 def apri_pacchetto(riferimento_txt):
-    """Scompatta, esegue il preflight VERO del motore, prepara la lista di lavoro."""
-    # Lo stato del pacchetto precedente muore qui, prima ancora del preflight.
-    # Altrimenti un pacchetto rifiutato lascerebbe in piedi quello di prima e un
-    # clic su "Componi" produrrebbe le Stories del cliente sbagliato.
+    """Scompatta il pacchetto, applica i font standard Achievers e fa il preflight."""
     STATO.clear()
     shutil.rmtree("/out", ignore_errors=True)
     shutil.rmtree("/pack", ignore_errors=True)
+    shutil.rmtree("/verifica_pack", ignore_errors=True)
     os.makedirs("/pack", exist_ok=True)
+
     try:
         with zipfile.ZipFile("/pacchetto.zip") as z:
             z.extractall("/pack")
@@ -194,10 +193,7 @@ def apri_pacchetto(riferimento_txt):
                         "Di solito succede quando il download si interrompe. "
                         "Riscaricalo e riprova."]}, ensure_ascii=False)
 
-    # Chi comprime la CARTELLA invece del suo contenuto ottiene uno zip con tutto
-    # dentro una sottocartella. E' un errore comune: invece di rifiutarlo si
-    # riscrive l'archivio senza quel prefisso, e da li' in poi e' un pacchetto
-    # normale per tutti - preflight compreso, che riestrae l'originale.
+    # Se e' stata compressa la cartella invece del suo contenuto, elimina il prefisso.
     with zipfile.ZipFile("/pacchetto.zip") as z:
         nomi = [n for n in z.namelist() if not n.endswith("/")]
     if nomi and not any(n == "storykit.py" for n in nomi):
@@ -216,8 +212,6 @@ def apri_pacchetto(riferimento_txt):
                 with zipfile.ZipFile("/pacchetto.zip") as z:
                     z.extractall("/pack")
 
-    # Prima di importare qualsiasi cosa: e' un pacchetto di Storie o no?
-    # Importare per primo faceva uscire un traceback Python al posto di una frase.
     if not os.path.exists("/pack/storykit.py"):
         visti = sorted(os.listdir("/pack"))[:6]
         return json.dumps({
@@ -236,6 +230,7 @@ def apri_pacchetto(riferimento_txt):
         sys.path.remove("/pack")
     sys.path.insert(0, "/pack")
     sys.modules.pop("storykit", None)
+
     try:
         import storykit as sk
     except Exception as e:
@@ -246,70 +241,82 @@ def apri_pacchetto(riferimento_txt):
                         "Riscaricalo dal progettista: probabilmente il download si e' "
                         "interrotto a meta'."]}, ensure_ascii=False)
 
-    # Font standard Achievers: li fornisce il compositore, non il pacchetto.
-os.makedirs("/pack/fonts", exist_ok=True)
+    # -----------------------------------------------------------------
+    # Font standard Achievers.
+    # I file arrivano dal compositore (/fonts), NON dal cliente e NON
+    # devono essere presenti nello ZIP creato dal Progettista.
+    # -----------------------------------------------------------------
+    FONT_STANDARD = {
+        "serif": "PlayfairDisplay-SemiBold.ttf",
+        "sans": "NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf",
+        "script": "DancingScript-Medium.ttf",
+    }
 
-FONT_STANDARD = {
-    "serif": "PlayfairDisplay-SemiBold.ttf",
-    "sans": "NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf",
-    "script": "DancingScript-Medium.ttf",
-}
+    os.makedirs("/pack/fonts", exist_ok=True)
+    for nome in set(FONT_STANDARD.values()):
+        sorgente = "/fonts/" + nome
+        destinazione = "/pack/fonts/" + nome
+        if not os.path.exists(sorgente):
+            return json.dumps({
+                "ok": False, "stories": 0, "avvisi": [],
+                "blocchi": ["Configurazione del compositore incompleta: manca il font standard "
+                            + nome + "."]}, ensure_ascii=False)
+        shutil.copyfile(sorgente, destinazione)
 
-for nome in set(FONT_STANDARD.values()):
-    sorgente = "/fonts/" + nome
-    destinazione = "/pack/fonts/" + nome
-    if not os.path.exists(sorgente):
-        raise RuntimeError("Font standard Achievers mancante: " + nome)
-    shutil.copyfile(sorgente, destinazione)
+    progetto_path = "/pack/PROJECT_HANDOFF.json"
+    if not os.path.exists(progetto_path):
+        return json.dumps({
+            "ok": False, "stories": 0, "avvisi": [],
+            "blocchi": ["Manca PROJECT_HANDOFF.json nel pacchetto."]},
+            ensure_ascii=False)
 
-# Aggiorna automaticamente la tipografia del progetto prima del preflight.
-progetto_path = "/pack/PROJECT_HANDOFF.json"
+    try:
+        with open(progetto_path, encoding="utf-8") as f:
+            progetto_font = json.load(f)
+    except Exception as e:
+        return json.dumps({
+            "ok": False, "stories": 0, "avvisi": [],
+            "blocchi": ["PROJECT_HANDOFF.json illeggibile: %s" % e]},
+            ensure_ascii=False)
 
-with open(progetto_path, encoding="utf-8") as f:
-    progetto_font = json.load(f)
+    tipo = progetto_font.setdefault("typography", {})
+    tipo.setdefault("serif", {}).update({
+        "family": "Playfair Display",
+        "weight": 600,
+        "source": "fallback",
+        "file": FONT_STANDARD["serif"],
+    })
+    tipo.setdefault("sans", {}).update({
+        "family": "Nunito Sans",
+        "weight": 400,
+        "source": "fallback",
+        "file": FONT_STANDARD["sans"],
+    })
+    tipo.setdefault("script", {}).update({
+        "family": "Dancing Script",
+        "weight": 500,
+        "source": "fallback",
+        "file": FONT_STANDARD["script"],
+    })
 
-tipo = progetto_font.setdefault("typography", {})
+    progetto_font.setdefault("project", {})["font_fallback_used"] = True
 
-tipo.setdefault("serif", {})
-tipo["serif"].update({
-    "family": "Playfair Display",
-    "weight": 600,
-    "source": "fallback",
-    "file": FONT_STANDARD["serif"],
-})
+    with open(progetto_path, "w", encoding="utf-8") as f:
+        json.dump(progetto_font, f, ensure_ascii=False, indent=2)
 
-tipo.setdefault("sans", {})
-tipo["sans"].update({
-    "family": "Nunito Sans",
-    "weight": 400,
-    "source": "fallback",
-    "file": FONT_STANDARD["sans"],
-})
+    # Il preflight deve controllare il pacchetto DOPO l'aggiunta dei font.
+    pacchetto_standard = "/pacchetto_standard.zip"
+    with zipfile.ZipFile(pacchetto_standard, "w", zipfile.ZIP_DEFLATED) as z:
+        for radice, _, file_nomi in os.walk("/pack"):
+            for nome_file in sorted(file_nomi):
+                percorso = os.path.join(radice, nome_file)
+                arc = os.path.relpath(percorso, "/pack").replace(os.sep, "/")
+                z.write(percorso, arc)
 
-tipo.setdefault("script", {})
-tipo["script"].update({
-    "family": "Dancing Script",
-    "weight": 500,
-    "source": "fallback",
-    "file": FONT_STANDARD["script"],
-})
+    esito = sk.preflight(pacchetto_standard, "/verifica_pack")
+    shutil.rmtree("/verifica_pack", ignore_errors=True)
 
-with open(progetto_path, "w", encoding="utf-8") as f:
-    json.dump(progetto_font, f, ensure_ascii=False, indent=2)
-# Ricostruisce un pacchetto temporaneo con i font standard appena aggiunti.
-pacchetto_corretto = "/pacchetto_con_font.zip"
-
-with zipfile.ZipFile(pacchetto_corretto, "w", zipfile.ZIP_DEFLATED) as z:
-    for radice, cartelle, file_nomi in os.walk("/pack"):
-        for nome_file in file_nomi:
-            percorso = os.path.join(radice, nome_file)
-            nome_nello_zip = os.path.relpath(percorso, "/pack")
-            z.write(percorso, nome_nello_zip)
-
-# Il preflight controlla il pacchetto corretto, non quello originale.
-shutil.rmtree("/verifica_pack", ignore_errors=True)
-esito = sk.preflight(pacchetto_corretto, "/verifica_pack")
-fuori = {"ok": bool(esito.get("ok")),
+    fuori = {"ok": bool(esito.get("ok")),
              "stories": esito.get("stories", 0),
              "blocchi": esito.get("blocchi", []),
              "avvisi": esito.get("avvisi", []),
@@ -319,18 +326,15 @@ fuori = {"ok": bool(esito.get("ok")),
 
     prog = esito["progetto"]
 
-    # I ruoli tipografici si leggono dal pacchetto. Non si indovinano e non si
-    # ripiega in silenzio: Libreria si ferma da sola se un file non c'e'.
-    tipo = prog.get("typography", {})
-    percorsi, avvisi_font = {}, []
-    for ruolo in ("serif", "sans", "sans_bold", "script"):
-        v = tipo.get(ruolo) or {}
-        if v.get("file"):
-            percorsi[ruolo] = "/pack/fonts/" + v["file"]
-        elif ruolo == "sans_bold" and (tipo.get("sans") or {}).get("file"):
-                percorsi[ruolo] = ("/pack/fonts/" + tipo["sans"]["file"], "Bold")
-            avvisi_font.append("il pacchetto non dichiara un file per 'sans_bold': "
-                               "uso quello di 'sans'. E' un pacchetto vecchio.")
+    # I font sono quelli standard appena messi in /pack/fonts.
+    percorsi = {
+        "serif": "/pack/fonts/" + FONT_STANDARD["serif"],
+        "sans": "/pack/fonts/" + FONT_STANDARD["sans"],
+        "sans_bold": ("/pack/fonts/" + FONT_STANDARD["sans"], "Bold"),
+        "script": "/pack/fonts/" + FONT_STANDARD["script"],
+    }
+    avvisi_font = []
+
     lib = sk.Libreria(percorsi)
     spec = sk.Specifica("/pack/LAYOUTS.json")
 
@@ -348,14 +352,20 @@ fuori = {"ok": bool(esito.get("ok")),
     os.makedirs("/out", exist_ok=True)
 
     rif = STATO["riferimento"]
+    font_descr = {}
+    for ruolo, percorso in percorsi.items():
+        if isinstance(percorso, (tuple, list)):
+            font_descr[ruolo] = os.path.basename(percorso[0]) + " · " + percorso[1]
+        else:
+            font_descr[ruolo] = os.path.basename(percorso)
+
     fuori.update(totale=len(lavoro),
                  raccolte=[{"id": r["id"], "label": r["label"], "n": len(r["stories"])}
                            for r in prog["collections"]],
-                 font={r: os.path.basename(p) for r, p in percorsi.items()},
+                 font=font_descr,
                  avvisi_font=avvisi_font,
                  ambiente_locale=(rif.get("ambiente_locale") if rif else None))
     return json.dumps(fuori, ensure_ascii=False)
-
 
 def componi_uno(i):
     """Una immagine per chiamata: un errore ha un nome e non abbatte il lotto."""
@@ -736,23 +746,23 @@ $("btnAvvia").addEventListener("click", async () => {
     // dell'inchiostro. Senza, la composizione parte e muore alla prima Story.
     aggiungi("log1", "carico Pillow e numpy …");
     await pyodide.loadPackage(["pillow", "numpy"]);
+    // Font standard Achievers: vengono scaricati dal repository del compositore.
     const FONT_STANDARD = [
-  ["PlayfairDisplay-SemiBold.ttf", "fonts/PlayfairDisplay-SemiBold.ttf"],
-  ["NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf", "fonts/NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf"],
-  ["DancingScript-Medium.ttf", "fonts/DancingScript-Medium.ttf"]
-];
+      ["PlayfairDisplay-SemiBold.ttf", "fonts/PlayfairDisplay-SemiBold.ttf"],
+      ["NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf", "fonts/NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf"],
+      ["DancingScript-Medium.ttf", "fonts/DancingScript-Medium.ttf"]
+    ];
 
-pyodide.FS.mkdirTree("/fonts");
+    pyodide.FS.mkdirTree("/fonts");
 
-for (const [nome, url] of FONT_STANDARD) {
-  const risposta = await fetch(url, { cache: "no-store" });
-  if (!risposta.ok) {
-    throw new Error("Non riesco a caricare il font standard: " + nome);
-  }
-
-  const dati = new Uint8Array(await risposta.arrayBuffer());
-  pyodide.FS.writeFile("/fonts/" + nome, dati);
-}
+    for (const [nome, url] of FONT_STANDARD) {
+      const risposta = await fetch(url, { cache: "no-store" });
+      if (!risposta.ok) {
+        throw new Error("Non riesco a caricare il font standard: " + nome);
+      }
+      const dati = new Uint8Array(await risposta.arrayBuffer());
+      pyodide.FS.writeFile("/fonts/" + nome, dati);
+    }
     pyodide.runPython($("py_setup").textContent);
 
     const a = JSON.parse(pyodide.runPython("ambiente_browser()"));
