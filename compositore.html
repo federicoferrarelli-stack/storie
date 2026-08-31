@@ -246,8 +246,69 @@ def apri_pacchetto(riferimento_txt):
                         "Riscaricalo dal progettista: probabilmente il download si e' "
                         "interrotto a meta'."]}, ensure_ascii=False)
 
-    esito = sk.preflight("/pacchetto.zip", "/pack")
+    # Font standard Achievers: li fornisce il compositore, non il pacchetto.
+os.makedirs("/pack/fonts", exist_ok=True)
 
+FONT_STANDARD = {
+    "serif": "PlayfairDisplay-SemiBold.ttf",
+    "sans": "NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf",
+    "script": "DancingScript-Medium.ttf",
+}
+
+for nome in set(FONT_STANDARD.values()):
+    sorgente = "/fonts/" + nome
+    destinazione = "/pack/fonts/" + nome
+    if not os.path.exists(sorgente):
+        raise RuntimeError("Font standard Achievers mancante: " + nome)
+    shutil.copyfile(sorgente, destinazione)
+
+# Aggiorna automaticamente la tipografia del progetto prima del preflight.
+progetto_path = "/pack/PROJECT_HANDOFF.json"
+
+with open(progetto_path, encoding="utf-8") as f:
+    progetto_font = json.load(f)
+
+tipo = progetto_font.setdefault("typography", {})
+
+tipo.setdefault("serif", {})
+tipo["serif"].update({
+    "family": "Playfair Display",
+    "weight": 600,
+    "source": "fallback",
+    "file": FONT_STANDARD["serif"],
+})
+
+tipo.setdefault("sans", {})
+tipo["sans"].update({
+    "family": "Nunito Sans",
+    "weight": 400,
+    "source": "fallback",
+    "file": FONT_STANDARD["sans"],
+})
+
+tipo.setdefault("script", {})
+tipo["script"].update({
+    "family": "Dancing Script",
+    "weight": 500,
+    "source": "fallback",
+    "file": FONT_STANDARD["script"],
+})
+
+with open(progetto_path, "w", encoding="utf-8") as f:
+    json.dump(progetto_font, f, ensure_ascii=False, indent=2)
+# Ricostruisce un pacchetto temporaneo con i font standard appena aggiunti.
+pacchetto_corretto = "/pacchetto_con_font.zip"
+
+with zipfile.ZipFile(pacchetto_corretto, "w", zipfile.ZIP_DEFLATED) as z:
+    for radice, cartelle, file_nomi in os.walk("/pack"):
+        for nome_file in file_nomi:
+            percorso = os.path.join(radice, nome_file)
+            nome_nello_zip = os.path.relpath(percorso, "/pack")
+            z.write(percorso, nome_nello_zip)
+
+# Il preflight controlla il pacchetto corretto, non quello originale.
+shutil.rmtree("/verifica_pack", ignore_errors=True)
+esito = sk.preflight(pacchetto_corretto, "/verifica_pack")
     fuori = {"ok": bool(esito.get("ok")),
              "stories": esito.get("stories", 0),
              "blocchi": esito.get("blocchi", []),
@@ -267,7 +328,7 @@ def apri_pacchetto(riferimento_txt):
         if v.get("file"):
             percorsi[ruolo] = "/pack/fonts/" + v["file"]
         elif ruolo == "sans_bold" and (tipo.get("sans") or {}).get("file"):
-            percorsi[ruolo] = "/pack/fonts/" + tipo["sans"]["file"]
+                percorsi[ruolo] = ("/pack/fonts/" + tipo["sans"]["file"], "Bold")
             avvisi_font.append("il pacchetto non dichiara un file per 'sans_bold': "
                                "uso quello di 'sans'. E' un pacchetto vecchio.")
     lib = sk.Libreria(percorsi)
@@ -675,6 +736,23 @@ $("btnAvvia").addEventListener("click", async () => {
     // dell'inchiostro. Senza, la composizione parte e muore alla prima Story.
     aggiungi("log1", "carico Pillow e numpy …");
     await pyodide.loadPackage(["pillow", "numpy"]);
+    const FONT_STANDARD = [
+  ["PlayfairDisplay-SemiBold.ttf", "fonts/PlayfairDisplay-SemiBold.ttf"],
+  ["NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf", "fonts/NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf"],
+  ["DancingScript-Medium.ttf", "fonts/DancingScript-Medium.ttf"]
+];
+
+pyodide.FS.mkdirTree("/fonts");
+
+for (const [nome, url] of FONT_STANDARD) {
+  const risposta = await fetch(url, { cache: "no-store" });
+  if (!risposta.ok) {
+    throw new Error("Non riesco a caricare il font standard: " + nome);
+  }
+
+  const dati = new Uint8Array(await risposta.arrayBuffer());
+  pyodide.FS.writeFile("/fonts/" + nome, dati);
+}
     pyodide.runPython($("py_setup").textContent);
 
     const a = JSON.parse(pyodide.runPython("ambiente_browser()"));
